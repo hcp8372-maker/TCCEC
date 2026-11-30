@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
   <meta charset="UTF-8">
@@ -1506,6 +1506,36 @@
       #lightboxNext { right: 6px; }
     }
   </style>
+  <!-- Google Analytics 4 (GA4) 追蹤碼（請將下方 G-DJJ2D62226 替換為您的衡量 ID） -->
+  <script>
+    window.GA4_MEASUREMENT_ID = 'G-DJJ2D62226';
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    if (/^G-[A-Z0-9]+$/i.test(window.GA4_MEASUREMENT_ID) && window.GA4_MEASUREMENT_ID !== 'G-DJJ2D62226') {
+      const gaScript = document.createElement('script');
+      gaScript.async = true;
+      gaScript.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(window.GA4_MEASUREMENT_ID);
+      document.head.appendChild(gaScript);
+      gtag('js', new Date());
+      gtag('config', window.GA4_MEASUREMENT_ID, {
+        page_title: document.title + ' - 第 1–2 版'
+      });
+    }
+    function trackSpreadFlip(targetIndex, direction) {
+      if (!/^G-[A-Z0-9]+$/i.test(window.GA4_MEASUREMENT_ID) || window.GA4_MEASUREMENT_ID === 'G-DJJ2D62226') return;
+      if (typeof gtag !== 'function') return;
+      const selectEl = document.getElementById('spreadSelect');
+      const label = (selectEl && selectEl.options[targetIndex])
+        ? selectEl.options[targetIndex].textContent.trim()
+        : ('第 ' + (targetIndex + 1) + ' 跨頁');
+      gtag('event', 'spread_view', {
+        spread_index: targetIndex + 1,
+        spread_label: label,
+        flip_direction: direction > 0 ? 'next' : 'prev',
+        page_title: document.title + ' - ' + label
+      });
+    }
+  </script>
 </head>
 <body>
 
@@ -2495,6 +2525,7 @@
       prevSpread.classList.remove('flipping-next', 'flipping-prev');
 
       currentSpreadIndex = targetIndex;
+      trackSpreadFlip(targetIndex, direction);
       const nextSpread = spreads[currentSpreadIndex];
       nextSpread.classList.remove('hidden-spread', 'flipping-next', 'flipping-prev');
       // 強制重繪以確保每次翻頁動畫都能流暢觸發
