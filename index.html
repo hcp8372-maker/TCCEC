@@ -353,35 +353,140 @@
       display: none;
     }
 
-    /* 絲滑立體翻頁進場動畫 */
-    .spread-wrapper.flipping-next {
-      animation: pageTurnNext 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    .magazine-page.hidden-page {
+      display: none;
     }
 
-    .spread-wrapper.flipping-prev {
-      animation: pageTurnPrev 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    /* ==================== 實體書頁掀翻覆蓋層（第 2 版往左掀開，露出第 3–4 版） ==================== */
+    .page-flip-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 900;
+      display: none;
+      perspective: 2400px;
     }
 
-    @keyframes pageTurnNext {
+    .page-flip-overlay.active {
+      display: block;
+    }
+
+    .flip-leaf {
+      position: absolute;
+      top: var(--leaf-top, 96px);
+      left: var(--leaf-left, 50%);
+      width: var(--leaf-width, 640px);
+      height: var(--leaf-height, 780px);
+      background-color: var(--leaf-bg, #faf6ee);
+      background-image:
+        radial-gradient(circle at 20% 18%, rgba(226, 236, 221, 0.52) 0%, transparent 50%),
+        linear-gradient(90deg, rgba(35, 26, 16, 0.14) 0%, rgba(255, 253, 248, 0.45) 14%, transparent 38%, rgba(35, 26, 16, 0.12) 100%);
+      border-radius: 4px 10px 10px 4px;
+      border: 1px solid rgba(108, 92, 72, 0.25);
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      backface-visibility: hidden;
+      overflow: hidden;
+      box-shadow: 10px 16px 38px rgba(32, 24, 15, 0.28);
+    }
+
+    /* 書頁掀翻時的紙面折光與陰影漸層 */
+    .flip-leaf::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        105deg,
+        rgba(255, 255, 255, 0.35) 0%,
+        rgba(255, 255, 255, 0.05) 35%,
+        rgba(28, 20, 12, 0.22) 85%,
+        rgba(20, 14, 8, 0.36) 100%
+      );
+      pointer-events: none;
+    }
+
+    .flip-leaf.turning-left {
+      animation: flipLeafToLeft 1.25s cubic-bezier(0.22, 0.72, 0.28, 1) forwards;
+    }
+
+    .flip-leaf.turning-right {
+      transform-origin: right center;
+      animation: flipLeafFromLeft 1.25s cubic-bezier(0.22, 0.72, 0.28, 1) forwards;
+    }
+
+    @keyframes flipLeafToLeft {
       0% {
-        opacity: 0.45;
-        transform: perspective(2400px) rotateY(8deg) translateX(22px) scale(0.992);
+        opacity: 0.98;
+        transform: rotateY(0deg) skewY(0deg);
+        box-shadow: -4px 8px 24px rgba(32, 24, 15, 0.24);
+      }
+      55% {
+        opacity: 0.98;
+        transform: rotateY(-82deg) skewY(-2deg);
+        box-shadow: -26px 20px 50px rgba(24, 18, 10, 0.38);
+      }
+      100% {
+        opacity: 0;
+        transform: rotateY(-152deg) skewY(-3.2deg);
+        box-shadow: -38px 22px 58px rgba(20, 14, 8, 0.44);
+      }
+    }
+
+    @keyframes flipLeafFromLeft {
+      0% {
+        opacity: 0;
+        transform: rotateY(-152deg) skewY(-3.2deg);
+        box-shadow: 24px 18px 42px rgba(24, 18, 10, 0.3);
+      }
+      55% {
+        opacity: 0.98;
+        transform: rotateY(-70deg) skewY(-1.6deg);
+        box-shadow: 16px 14px 34px rgba(32, 24, 15, 0.26);
+      }
+      100% {
+        opacity: 0;
+        transform: rotateY(0deg) skewY(0deg);
+        box-shadow: 4px 8px 20px rgba(32, 24, 15, 0.14);
+      }
+    }
+
+    /* 目標跨頁／單頁揭開時的慢速柔和迎入 */
+    .spread-wrapper.flipping-next,
+    .magazine-page.page-enter-next {
+      animation: spreadRevealNext 0.95s cubic-bezier(0.22, 0.78, 0.3, 1) both;
+    }
+
+    .spread-wrapper.flipping-prev,
+    .magazine-page.page-enter-prev {
+      animation: spreadRevealPrev 0.95s cubic-bezier(0.22, 0.78, 0.3, 1) both;
+    }
+
+    @keyframes spreadRevealNext {
+      0% {
+        opacity: 0.55;
+        transform: translate3d(16px, 0, 0) scale(0.992);
       }
       100% {
         opacity: 1;
-        transform: perspective(2400px) rotateY(0deg) translateX(0) scale(1);
+        transform: translate3d(0, 0, 0) scale(1);
       }
     }
 
-    @keyframes pageTurnPrev {
+    @keyframes spreadRevealPrev {
       0% {
-        opacity: 0.45;
-        transform: perspective(2400px) rotateY(-8deg) translateX(-22px) scale(0.992);
+        opacity: 0.55;
+        transform: translate3d(-16px, 0, 0) scale(0.992);
       }
       100% {
         opacity: 1;
-        transform: perspective(2400px) rotateY(0deg) translateX(0) scale(1);
+        transform: translate3d(0, 0, 0) scale(1);
       }
+    }
+
+    /* 行動裝置跟隨手指滑動的即時拖曳阻尼效果 */
+    .spread-wrapper.swiping {
+      transition: none !important;
+      animation: none !important;
     }
 
     /* 精緻中央書脊折痕立體光影 */
@@ -1406,7 +1511,7 @@
       .magazine-page.page-right,
       .magazine-page.dense-page {
         padding: 24px 20px 26px;
-        border-bottom: 8px solid var(--bg-desk);
+        border-bottom: none;
       }
 
       .magazine-page.page-right {
@@ -2047,7 +2152,7 @@
 
             <figure class="photo-card tilt-right">
               <div class="photo-frame">
-                <img src="images/p2_a1_02.jpg" alt="分組實作討論" loading="lazy">
+                <img src="images/p2_a1_02.jpg" alt="科長鼓勵社區夥伴" loading="lazy">
               </div>
             </figure>
 
@@ -2059,7 +2164,7 @@
 
             <figure class="photo-card tilt-right">
               <div class="photo-frame">
-                <img src="images/p2_a1_04.jpg" alt="互動演練" loading="lazy">
+                <img src="images/p2_a1_04.jpg" alt="社區夥伴專注筆記" loading="lazy">
               </div>
             </figure>
 
@@ -2126,7 +2231,7 @@
 
             <figure class="photo-card">
               <div class="photo-frame">
-                <img src="images/p2_a2_03.jpg" alt="社區夥伴專注筆記" loading="lazy">
+                <img src="images/p2_a2_03.jpg" alt="培力中心社工認真講授社區檔案整理技巧" loading="lazy">
               </div>
             </figure>
 
@@ -2191,7 +2296,7 @@
           <div class="editorial-grid-left-photo">
             <figure class="photo-card">
               <div class="photo-frame">
-                <img src="images/p3_a1_03.jpg" alt="善化區溪美社區胡村泱理事長分享低碳社區實務" loading="lazy">
+                <img src="images/p3_a1_04.jpg" alt="善化區溪美社區胡村泱理事長分享低碳社區實務" loading="lazy">
               </div>
             </figure>
 
@@ -2213,7 +2318,7 @@
 
             <figure class="photo-card tilt-right">
               <div class="photo-frame">
-                <img src="images/p3_a1_04.jpg" alt="雲林科技大學萬騰州教授講授社區節能與綠化" loading="lazy">
+                <img src="images/p3_a1_03.jpg" alt="雲林科技大學萬騰州教授講授社區節能與綠化" loading="lazy">
               </div>
             </figure>
           </div>
@@ -2269,7 +2374,7 @@
 
             <figure class="photo-card tilt-right">
               <div class="photo-frame">
-                <img src="images/p4_a1_02.jpg" alt="講師與社區理事長經驗分享交流" loading="lazy">
+                <img src="images/p4_a1_02.jpg" alt="科長致贈感謝狀給分享社區" loading="lazy">
               </div>
             </figure>
 
@@ -2330,7 +2435,7 @@
 
             <figure class="photo-card">
               <div class="photo-frame">
-                <img src="images/p4_a2_03.jpg" alt="許雅惠老師講評與回饋" loading="lazy">
+                <img src="images/p4_a2_03.jpg" alt="社區與非營利組織夥伴實務對談" loading="lazy">
               </div>
             </figure>
 
@@ -2442,11 +2547,8 @@
   </div>
 
   <script>
-    let currentSpreadIndex = 0;
-    let soundEnabled = true;
-    let audioCtxInstance = null;
-
-    const spreads = document.querySelectorAll('.spread-wrapper');
+    const spreads = Array.from(document.querySelectorAll('.spread-wrapper'));
+    const allPages = Array.from(document.querySelectorAll('.magazine-page'));
     const bookStage = document.querySelector('.book-stage');
     const btnPrev = document.getElementById('btnPrev');
     const btnNext = document.getElementById('btnNext');
@@ -2456,6 +2558,41 @@
     const spreadSelect = document.getElementById('spreadSelect');
     const themeSelect = document.getElementById('themeSelect');
     const btnSound = document.getElementById('btnSound');
+
+    const singlePageMq = window.matchMedia('(max-width: 1120px)');
+    let isSinglePageMode = singlePageMq.matches;
+    let currentSpreadIndex = 0;
+    let currentPageIndex = 0; // 0 ~ 7 (第 1 版 ~ 第 8 版)
+    let soundEnabled = true;
+    let audioCtxInstance = null;
+    let isFlipping = false;
+    let flipTimer = null;
+
+    const SPREAD_OPTIONS = [
+      '第 1–2 版：刊頭與從山線到海線的挑戰',
+      '第 3–4 版：學甲大旗艦與溪南旗艦',
+      '第 5–6 版：進階區級培力與社區增能',
+      '第 7–8 版：新任理監事茶會、跨域平台與封底'
+    ];
+
+    const SINGLE_PAGE_OPTIONS = [
+      '第 1 版：刊頭與金卓越選拔分析與攻略（上）',
+      '第 2 版：金卓越選拔（下）與溪北區選拔紀實',
+      '第 3 版：幸福新旅程～攜手向前行（學甲大旗艦）',
+      '第 4 版：溪南區小旗艦成果展與旗艦型計畫說明會',
+      '第 5 版：社區人才進階培力與區級培力課程',
+      '第 6 版：從在地行動到自主永續（節能減碳增能）',
+      '第 7 版：新任理監事交流茶會與跨域平台分享',
+      '第 8 版：封底願景與核心理念'
+    ];
+
+    function getTotalSteps() {
+      return isSinglePageMode ? allPages.length : spreads.length;
+    }
+
+    function getCurrentStepIndex() {
+      return isSinglePageMode ? currentPageIndex : currentSpreadIndex;
+    }
 
     /* ==================== 翻頁紙張音效（離線 Web Audio API） ==================== */
     function playPageFlipSound() {
@@ -2469,7 +2606,7 @@
           audioCtxInstance.resume();
         }
         const ctx = audioCtxInstance;
-        const duration = 0.24;
+        const duration = 0.22;
         const bufferSize = Math.floor(ctx.sampleRate * duration);
         const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
         const data = buffer.getChannelData(0);
@@ -2477,7 +2614,7 @@
         for (let i = 0; i < bufferSize; i++) {
           const t = i / bufferSize;
           const envelope = Math.sin(t * Math.PI) * Math.pow(1 - t, 0.35);
-          data[i] = (Math.random() * 2 - 1) * envelope * 0.2;
+          data[i] = (Math.random() * 2 - 1) * envelope * 0.18;
         }
 
         const noise = ctx.createBufferSource();
@@ -2485,8 +2622,8 @@
 
         const filter = ctx.createBiquadFilter();
         filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(850, ctx.currentTime);
-        filter.frequency.exponentialRampToValueAtTime(2200, ctx.currentTime + duration);
+        filter.frequency.setValueAtTime(860, ctx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(2150, ctx.currentTime + duration);
         filter.Q.value = 1.1;
 
         noise.connect(filter);
@@ -2501,43 +2638,178 @@
       savePref('tccec_sound', soundEnabled ? '1' : '0');
     }
 
-    /* ==================== 跨頁切換與導覽同步 ==================== */
+    /* ==================== 同步下拉選單與頁碼顯示 ==================== */
+    function rebuildSelectOptions() {
+      if (!spreadSelect) return;
+      const labels = isSinglePageMode ? SINGLE_PAGE_OPTIONS : SPREAD_OPTIONS;
+      spreadSelect.innerHTML = '';
+      labels.forEach((text, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        opt.textContent = text;
+        spreadSelect.appendChild(opt);
+      });
+    }
+
     function updateNavigationUI() {
-      const isFirst = currentSpreadIndex === 0;
-      const isLast = currentSpreadIndex === spreads.length - 1;
+      const idx = getCurrentStepIndex();
+      const total = getTotalSteps();
+      const isFirst = idx <= 0;
+      const isLast = idx >= total - 1;
+
       if (btnPrev) btnPrev.disabled = isFirst;
       if (btnNext) btnNext.disabled = isLast;
       if (btnPrevBottom) btnPrevBottom.disabled = isFirst;
       if (btnNextBottom) btnNextBottom.disabled = isLast;
-      if (spreadSelect) spreadSelect.value = String(currentSpreadIndex);
+      if (spreadSelect) spreadSelect.value = String(idx);
       if (spreadProgressText) {
-        spreadProgressText.textContent = `第 ${currentSpreadIndex + 1} / ${spreads.length} 跨頁`;
+        spreadProgressText.textContent = isSinglePageMode
+          ? `第 ${idx + 1} / ${total} 頁`
+          : `第 ${idx + 1} / ${total} 跨頁`;
       }
     }
 
-    function jumpToSpread(targetIndex) {
-      if (targetIndex < 0 || targetIndex >= spreads.length || targetIndex === currentSpreadIndex) return;
-      const direction = targetIndex > currentSpreadIndex ? 1 : -1;
-      playPageFlipSound();
+    /* ==================== 套用單頁（逐頁）或雙頁跨頁顯示狀態 ==================== */
+    function applyViewState(direction = 0, animate = false) {
+      clearTimeout(flipTimer);
 
-      const prevSpread = spreads[currentSpreadIndex];
-      prevSpread.classList.add('hidden-spread');
-      prevSpread.classList.remove('flipping-next', 'flipping-prev');
+      spreads.forEach(s => {
+        s.classList.remove('flipping-next', 'flipping-prev', 'swiping');
+        s.style.transform = '';
+        s.style.opacity = '';
+      });
+      allPages.forEach(p => {
+        p.classList.remove('hidden-page', 'page-enter-next', 'page-enter-prev');
+      });
 
-      currentSpreadIndex = targetIndex;
-      trackSpreadFlip(targetIndex, direction);
-      const nextSpread = spreads[currentSpreadIndex];
-      nextSpread.classList.remove('hidden-spread', 'flipping-next', 'flipping-prev');
-      // 強制重繪以確保每次翻頁動畫都能流暢觸發
-      void nextSpread.offsetWidth;
-      nextSpread.classList.add(direction > 0 ? 'flipping-next' : 'flipping-prev');
+      if (isSinglePageMode) {
+        const ownerSpreadIdx = Math.floor(currentPageIndex / 2);
+        spreads.forEach((s, idx) => {
+          s.classList.toggle('hidden-spread', idx !== ownerSpreadIdx);
+        });
+        allPages.forEach((p, idx) => {
+          p.classList.toggle('hidden-page', idx !== currentPageIndex);
+        });
+
+        const activePage = allPages[currentPageIndex];
+        if (animate && activePage && direction !== 0) {
+          void activePage.offsetWidth;
+          activePage.classList.add(direction > 0 ? 'page-enter-next' : 'page-enter-prev');
+        }
+      } else {
+        spreads.forEach((s, idx) => {
+          s.classList.toggle('hidden-spread', idx !== currentSpreadIndex);
+        });
+        allPages.forEach(p => p.classList.remove('hidden-page'));
+
+        const activeSpread = spreads[currentSpreadIndex];
+        if (animate && activeSpread && direction !== 0) {
+          void activeSpread.offsetWidth;
+          activeSpread.classList.add(direction > 0 ? 'flipping-next' : 'flipping-prev');
+        }
+      }
 
       updateNavigationUI();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (animate) {
+        flipTimer = setTimeout(() => {
+          spreads.forEach(s => s.classList.remove('flipping-next', 'flipping-prev'));
+          allPages.forEach(p => p.classList.remove('page-enter-next', 'page-enter-prev'));
+          isFlipping = false;
+        }, 960);
+      } else {
+        isFlipping = false;
+      }
+    }
+
+    const pageFlipOverlay = document.getElementById('pageFlipOverlay');
+    const flipLeaf = document.getElementById('flipLeaf');
+
+    function triggerLeafFlipVisual(direction) {
+      if (!pageFlipOverlay || !flipLeaf) return;
+      const activeSpread = spreads[currentSpreadIndex];
+      if (!activeSpread) return;
+
+      const rightPage = activeSpread.querySelector('.magazine-page.page-right') || activeSpread;
+      const rect = rightPage.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const visibleTop = Math.max(rect.top, 58);
+      const visibleBottom = Math.min(rect.bottom, window.innerHeight - 24);
+      const leafH = Math.max(180, Math.min(rect.height, visibleBottom - visibleTop));
+
+      const computedBg = getComputedStyle(rightPage).backgroundColor || '#faf6ee';
+      pageFlipOverlay.style.setProperty('--leaf-top', visibleTop + 'px');
+      pageFlipOverlay.style.setProperty('--leaf-left', rect.left + 'px');
+      pageFlipOverlay.style.setProperty('--leaf-width', rect.width + 'px');
+      pageFlipOverlay.style.setProperty('--leaf-height', leafH + 'px');
+      pageFlipOverlay.style.setProperty('--leaf-bg', computedBg);
+
+      flipLeaf.classList.remove('turning-left', 'turning-right');
+      pageFlipOverlay.classList.add('active');
+      void flipLeaf.offsetWidth;
+      flipLeaf.classList.add(direction > 0 ? 'turning-left' : 'turning-right');
+
+      setTimeout(() => {
+        flipLeaf.classList.remove('turning-left', 'turning-right');
+        pageFlipOverlay.classList.remove('active');
+      }, 1270);
+    }
+
+    function jumpToStep(targetIndex) {
+      const total = getTotalSteps();
+      const currentIdx = getCurrentStepIndex();
+      if (targetIndex < 0 || targetIndex >= total || targetIndex === currentIdx) return;
+      if (isFlipping) return;
+
+      isFlipping = true;
+      const direction = targetIndex > currentIdx ? 1 : -1;
+      playPageFlipSound();
+      triggerLeafFlipVisual(direction);
+
+      if (isSinglePageMode) {
+        currentPageIndex = targetIndex;
+        currentSpreadIndex = Math.floor(currentPageIndex / 2);
+      } else {
+        currentSpreadIndex = targetIndex;
+        currentPageIndex = currentSpreadIndex * 2;
+      }
+
+      if (typeof trackSpreadFlip === 'function') {
+        trackSpreadFlip(currentSpreadIndex, direction);
+      }
+
+      applyViewState(direction, true);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    /* 保留原函式名稱相容外部呼叫 */
+    function jumpToSpread(targetIndex) {
+      jumpToStep(targetIndex);
     }
 
     function changeSpread(direction) {
-      jumpToSpread(currentSpreadIndex + direction);
+      jumpToStep(getCurrentStepIndex() + direction);
+    }
+
+    /* 視窗寬度跨越 1120px 斷點時平順切換雙頁跨頁／逐頁單頁模式 */
+    function handleBreakpointChange() {
+      const nextSingle = singlePageMq.matches;
+      if (nextSingle === isSinglePageMode) return;
+      if (nextSingle) {
+        currentPageIndex = currentSpreadIndex * 2;
+      } else {
+        currentSpreadIndex = Math.floor(currentPageIndex / 2);
+      }
+      isSinglePageMode = nextSingle;
+      rebuildSelectOptions();
+      applyViewState(0, false);
+    }
+
+    if (singlePageMq.addEventListener) {
+      singlePageMq.addEventListener('change', handleBreakpointChange);
+    } else if (singlePageMq.addListener) {
+      singlePageMq.addListener(handleBreakpointChange);
     }
 
     /* ==================== 字級與高齡友善配色切換 ==================== */
@@ -2563,10 +2835,10 @@
       savePref('tccec_fontsize', String(pxSize));
     }
 
-    /* 安全儲存閱讀偏好（相容本地 file:// 開啟） */
     function savePref(key, val) {
       try { localStorage.setItem(key, val); } catch (e) {}
     }
+
     function loadPrefs() {
       try {
         const savedTheme = localStorage.getItem('tccec_theme');
@@ -2585,7 +2857,7 @@
       } catch (e) {}
     }
 
-    /* ==================== 照片放大燈箱（支援同跨頁前後瀏覽與手勢） ==================== */
+    /* ==================== 照片放大燈箱（支援同版／同跨頁前後瀏覽與手勢） ==================== */
     const lightboxModal = document.getElementById('lightboxModal');
     const lightboxImg = document.getElementById('lightboxImg');
     const lightboxCaption = document.getElementById('lightboxCaption');
@@ -2597,8 +2869,10 @@
     let lightboxIndex = 0;
 
     function openLightboxFromCard(card) {
-      const activeSpread = spreads[currentSpreadIndex];
-      const cards = Array.from(activeSpread.querySelectorAll('.photo-card'));
+      const container = isSinglePageMode
+        ? allPages[currentPageIndex]
+        : spreads[currentSpreadIndex];
+      const cards = Array.from((container || document).querySelectorAll('.photo-card'));
       lightboxImages = cards.map(c => c.querySelector('img')).filter(Boolean);
       const clickedImg = card.querySelector('img');
       lightboxIndex = Math.max(0, lightboxImages.indexOf(clickedImg));
@@ -2648,38 +2922,85 @@
       if (e.key === 'ArrowLeft') changeSpread(-1);
     });
 
-    /* ==================== 行動裝置左右滑動手勢翻頁（Touch Swipe） ==================== */
+    /* ==================== 行動裝置左右滑動手勢翻頁（逐頁跟手阻尼） ==================== */
     let touchStartX = 0;
     let touchStartY = 0;
     let touchStartTime = 0;
     let isMultiTouch = false;
+    let isHorizontalSwipe = false;
+
+    function getActiveSwipeTarget() {
+      return isSinglePageMode ? allPages[currentPageIndex] : spreads[currentSpreadIndex];
+    }
+
+    function resetActiveDrag() {
+      const activeEl = getActiveSwipeTarget();
+      if (!activeEl) return;
+      activeEl.classList.remove('swiping');
+      activeEl.style.transform = '';
+      activeEl.style.opacity = '';
+    }
 
     function handleTouchStart(e) {
       if (e.touches.length > 1) {
         isMultiTouch = true;
+        isHorizontalSwipe = false;
+        resetActiveDrag();
         return;
       }
       isMultiTouch = false;
+      isHorizontalSwipe = false;
       touchStartX = e.touches[0].clientX;
       touchStartY = e.touches[0].clientY;
       touchStartTime = Date.now();
     }
 
+    function handleStageTouchMove(e) {
+      if (isMultiTouch || lightboxModal.classList.contains('open') || !e.touches.length) return;
+      const deltaX = e.touches[0].clientX - touchStartX;
+      const deltaY = e.touches[0].clientY - touchStartY;
+
+      if (!isHorizontalSwipe) {
+        if (Math.abs(deltaX) > 14 && Math.abs(deltaX) > Math.abs(deltaY) * 1.35) {
+          isHorizontalSwipe = true;
+        } else {
+          return;
+        }
+      }
+
+      const activeEl = getActiveSwipeTarget();
+      if (!activeEl) return;
+      const idx = getCurrentStepIndex();
+      const total = getTotalSteps();
+      const atFirstLeft = idx === 0 && deltaX > 0;
+      const atLastRight = idx === total - 1 && deltaX < 0;
+      const resistance = (atFirstLeft || atLastRight) ? 0.2 : 0.42;
+      const clampedOffset = Math.max(-84, Math.min(84, deltaX * resistance));
+      const fadeRatio = Math.max(0.78, 1 - Math.abs(clampedOffset) / 380);
+
+      activeEl.classList.add('swiping');
+      activeEl.style.transform = `translate3d(${clampedOffset.toFixed(1)}px, 0, 0)`;
+      activeEl.style.opacity = fadeRatio.toFixed(3);
+    }
+
     function handleTouchEnd(e, onSwipeLeft, onSwipeRight) {
+      resetActiveDrag();
       if (isMultiTouch || !e.changedTouches.length) return;
       const deltaX = e.changedTouches[0].clientX - touchStartX;
       const deltaY = e.changedTouches[0].clientY - touchStartY;
       const elapsed = Date.now() - touchStartTime;
 
-      // 判定為刻意水平滑動（避免誤觸垂直捲動）
-      if (elapsed < 650 && Math.abs(deltaX) > 60 && Math.abs(deltaX) > Math.abs(deltaY) * 1.45) {
+      if (elapsed < 750 && Math.abs(deltaX) > 52 && Math.abs(deltaX) > Math.abs(deltaY) * 1.35) {
         if (deltaX < 0) onSwipeLeft();
         else onSwipeRight();
       }
+      isHorizontalSwipe = false;
     }
 
     if (bookStage) {
       bookStage.addEventListener('touchstart', handleTouchStart, { passive: true });
+      bookStage.addEventListener('touchmove', handleStageTouchMove, { passive: true });
+      bookStage.addEventListener('touchcancel', resetActiveDrag, { passive: true });
       bookStage.addEventListener('touchend', (e) => {
         if (lightboxModal.classList.contains('open')) return;
         handleTouchEnd(e, () => changeSpread(1), () => changeSpread(-1));
@@ -2696,8 +3017,14 @@
 
     /* 初始化 */
     loadPrefs();
-    updateNavigationUI();
+    rebuildSelectOptions();
+    applyViewState(0, false);
   </script>
+
+  <!-- 書頁掀翻動畫覆蓋層 -->
+  <div class="page-flip-overlay" id="pageFlipOverlay" aria-hidden="true">
+    <div class="flip-leaf" id="flipLeaf"></div>
+  </div>
 
 </body>
 </html>
