@@ -1611,23 +1611,17 @@
       #lightboxNext { right: 6px; }
     }
   </style>
-  <!-- Google Analytics 4 (GA4) 追蹤碼（請將下方 G-DJJ2D62226 替換為您的衡量 ID） -->
+  <!-- Google Analytics 4 (GA4) 追蹤碼 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-DJJ2D62226"></script>
   <script>
     window.GA4_MEASUREMENT_ID = 'G-DJJ2D62226';
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
-    if (/^G-[A-Z0-9]+$/i.test(window.GA4_MEASUREMENT_ID) && window.GA4_MEASUREMENT_ID !== 'G-DJJ2D62226') {
-      const gaScript = document.createElement('script');
-      gaScript.async = true;
-      gaScript.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(window.GA4_MEASUREMENT_ID);
-      document.head.appendChild(gaScript);
-      gtag('js', new Date());
-      gtag('config', window.GA4_MEASUREMENT_ID, {
-        page_title: document.title + ' - 第 1–2 版'
-      });
-    }
+    gtag('js', new Date());
+    gtag('config', 'G-DJJ2D62226', {
+      page_title: document.title + ' - 第 1–2 版'
+    });
     function trackSpreadFlip(targetIndex, direction) {
-      if (!/^G-[A-Z0-9]+$/i.test(window.GA4_MEASUREMENT_ID) || window.GA4_MEASUREMENT_ID === 'G-DJJ2D62226') return;
       if (typeof gtag !== 'function') return;
       const selectEl = document.getElementById('spreadSelect');
       const label = (selectEl && selectEl.options[targetIndex])
