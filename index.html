@@ -2994,95 +2994,162 @@
       }, { passive: true });
     }
 
-    /* ==================== 網頁版語音朗讀（Web Speech API） ==================== */
+    /* ==================== 網頁版語音朗讀（逐段排隊連播＋非同步語音載入） ==================== */
     let isSpeaking = false;
     let speechRate = 1.0;
+    let speechQueue = [];
+    let speechQueueIdx = 0;
+    let selectedZhVoice = null;
     const btnSpeak = document.getElementById('btnSpeak');
     const speechRateSelect = document.getElementById('speechRateSelect');
+
+    function resolveChineseVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return null;
+      selectedZhVoice =
+        voices.find(v => /^zh[-_]TW/i.test(v.lang)) ||
+        voices.find(v => /^zh/i.test(v.lang)) ||
+        voices.find(v => /Taiwan|Chinese|中文|國語|普通話/i.test(v.name)) ||
+        null;
+      return selectedZhVoice;
+    }
+
+    if ('speechSynthesis' in window) {
+      resolveChineseVoice();
+      window.speechSynthesis.onvoiceschanged = resolveChineseVoice;
+    }
 
     function setSpeechRate(rate) {
       speechRate = rate;
       savePref('tccec_speech_rate', String(rate));
       if (isSpeaking) {
+        const resumeIdx = speechQueueIdx;
         stopSpeech();
-        startSpeech();
+        startSpeech(resumeIdx);
       }
     }
 
-    function getReadableText() {
+    function getReadableChunks() {
       const activeContainer = isSinglePageMode
         ? allPages[currentPageIndex]
         : spreads[currentSpreadIndex];
-      if (!activeContainer) return '';
+      if (!activeContainer) return [];
 
       const nodes = Array.from(
         activeContainer.querySelectorAll('.masthead-foreword-box .article-body p, .hero-title, .hero-subtitle, .sub-heading, .lesson-title, .district-badge, .district-mini-card p, .article-body p, .quote-highlight-box')
       );
 
-      // 避免重複擷取（例如 .district-mini-card p 與 .article-body p 重疊時去重）
       const seen = new Set();
-      const texts = [];
+      const chunks = [];
       nodes.forEach(el => {
         if (seen.has(el)) return;
         seen.add(el);
-        const t = el.textContent.replace(/\s+/g, ' ').trim();
-        if (t) texts.push(t);
+        // 濾除開頭裝飾性表情符號，避免語音引擎卡頓
+        const clean = el.textContent
+          .replace(/[💬🌿🚣‍♀️♥🌱🧭🏡]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (!clean) return;
+        // 若單段超過 160 字，依句號/驚嘆號/問號再細分，確保 Windows 語音引擎穩定發聲
+        const subParts = clean.match(/[^。！？!?]+[。！？!?]?/g) || [clean];
+        subParts.forEach(part => {
+          const trimmed = part.trim();
+          if (trimmed) chunks.push(trimmed);
+        });
       });
 
-      return texts.join('。');
+      return chunks;
     }
 
     function updateSpeakButtonUI() {
       if (!btnSpeak) return;
-      btnSpeak.textContent = isSpeaking ? '⏹️ 停止朗讀' : '🎙️ 語音朗讀';
+      if (isSpeaking && speechQueue.length > 0) {
+        btnSpeak.textContent = `⏹️ 停止 (${speechQueueIdx + 1}/${speechQueue.length})`;
+      } else {
+        btnSpeak.textContent = '🎙️ 語音朗讀';
+      }
     }
 
     function stopSpeech() {
+      isSpeaking = false;
+      speechQueue = [];
+      speechQueueIdx = 0;
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
-      isSpeaking = false;
       updateSpeakButtonUI();
     }
 
-    function startSpeech() {
-      if (!('speechSynthesis' in window)) {
-        alert('您的瀏覽器目前不支援內建語音朗讀功能，建議使用 Chrome 或 Edge 瀏覽器開啟。');
+    function speakNextChunk() {
+      if (!isSpeaking) return;
+      if (speechQueueIdx >= speechQueue.length) {
+        stopSpeech();
         return;
       }
 
-      const text = getReadableText();
-      if (!text) return;
-
-      window.speechSynthesis.cancel();
+      updateSpeakButtonUI();
+      const text = speechQueue[speechQueueIdx];
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'zh-TW';
       utterance.rate = speechRate;
       utterance.pitch = 1.0;
+      utterance.volume = 1.0;
 
-      const voices = window.speechSynthesis.getVoices();
-      const zhVoice = voices.find(v => /zh[-_]TW|cmn[-_]Hant|繁體中文/i.test(v.lang + ' ' + v.name));
-      if (zhVoice) utterance.voice = zhVoice;
+      const voice = selectedZhVoice || resolveChineseVoice();
+      if (voice) {
+        utterance.voice = voice;
+      }
 
       utterance.onend = () => {
-        isSpeaking = false;
-        updateSpeakButtonUI();
-      };
-      utterance.onerror = () => {
-        isSpeaking = false;
-        updateSpeakButtonUI();
+        if (!isSpeaking) return;
+        speechQueueIdx += 1;
+        speakNextChunk();
       };
 
-      isSpeaking = true;
-      updateSpeakButtonUI();
+      utterance.onerror = (ev) => {
+        if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) return;
+        if (!isSpeaking) return;
+        speechQueueIdx += 1;
+        if (speechQueueIdx < speechQueue.length) {
+          speakNextChunk();
+        } else {
+          stopSpeech();
+        }
+      };
+
       window.speechSynthesis.speak(utterance);
+      // 部分 Chromium 瀏覽器在 cancel() 後會停留在 paused 狀態，主動喚醒
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+    }
+
+    function startSpeech(startIndex = 0) {
+      if (!('speechSynthesis' in window)) {
+        alert('您的瀏覽器目前不支援內建語音朗讀功能，建議使用 Edge 或 Chrome 瀏覽器開啟。');
+        return;
+      }
+
+      const chunks = getReadableChunks();
+      if (!chunks.length) return;
+
+      window.speechSynthesis.cancel();
+      speechQueue = chunks;
+      speechQueueIdx = Math.min(Math.max(0, startIndex), chunks.length - 1);
+      isSpeaking = true;
+
+      // 預留極短緩衝讓 cancel() 完全釋放音訊通道
+      setTimeout(() => {
+        if (isSpeaking) speakNextChunk();
+      }, 60);
     }
 
     function toggleSpeech() {
       if (isSpeaking) {
         stopSpeech();
       } else {
-        startSpeech();
+        startSpeech(0);
       }
     }
 
