@@ -1667,6 +1667,12 @@
       </select>
 
       <button type="button" class="nav-btn" id="btnSound" onclick="toggleSound()">🔊 音效：開</button>
+      <button type="button" class="nav-btn" id="btnSpeak" onclick="toggleSpeech()">🎙️ 語音朗讀</button>
+      <select class="theme-select" id="speechRateSelect" aria-label="朗讀語速調整" onchange="setSpeechRate(Number(this.value))">
+        <option value="0.85">🐢 語速：慢速（長輩友善）</option>
+        <option value="1.0" selected>🗣️ 語速：標準</option>
+        <option value="1.15">⚡ 語速：稍快</option>
+      </select>
     </div>
   </nav>
 
@@ -2987,6 +2993,122 @@
         handleTouchEnd(e, () => stepLightbox(1), () => stepLightbox(-1));
       }, { passive: true });
     }
+
+    /* ==================== 網頁版語音朗讀（Web Speech API） ==================== */
+    let isSpeaking = false;
+    let speechRate = 1.0;
+    const btnSpeak = document.getElementById('btnSpeak');
+    const speechRateSelect = document.getElementById('speechRateSelect');
+
+    function setSpeechRate(rate) {
+      speechRate = rate;
+      savePref('tccec_speech_rate', String(rate));
+      if (isSpeaking) {
+        stopSpeech();
+        startSpeech();
+      }
+    }
+
+    function getReadableText() {
+      const activeContainer = isSinglePageMode
+        ? allPages[currentPageIndex]
+        : spreads[currentSpreadIndex];
+      if (!activeContainer) return '';
+
+      const nodes = Array.from(
+        activeContainer.querySelectorAll('.masthead-foreword-box .article-body p, .hero-title, .hero-subtitle, .sub-heading, .lesson-title, .district-badge, .district-mini-card p, .article-body p, .quote-highlight-box')
+      );
+
+      // 避免重複擷取（例如 .district-mini-card p 與 .article-body p 重疊時去重）
+      const seen = new Set();
+      const texts = [];
+      nodes.forEach(el => {
+        if (seen.has(el)) return;
+        seen.add(el);
+        const t = el.textContent.replace(/\s+/g, ' ').trim();
+        if (t) texts.push(t);
+      });
+
+      return texts.join('。');
+    }
+
+    function updateSpeakButtonUI() {
+      if (!btnSpeak) return;
+      btnSpeak.textContent = isSpeaking ? '⏹️ 停止朗讀' : '🎙️ 語音朗讀';
+    }
+
+    function stopSpeech() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      isSpeaking = false;
+      updateSpeakButtonUI();
+    }
+
+    function startSpeech() {
+      if (!('speechSynthesis' in window)) {
+        alert('您的瀏覽器目前不支援內建語音朗讀功能，建議使用 Chrome 或 Edge 瀏覽器開啟。');
+        return;
+      }
+
+      const text = getReadableText();
+      if (!text) return;
+
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'zh-TW';
+      utterance.rate = speechRate;
+      utterance.pitch = 1.0;
+
+      const voices = window.speechSynthesis.getVoices();
+      const zhVoice = voices.find(v => /zh[-_]TW|cmn[-_]Hant|繁體中文/i.test(v.lang + ' ' + v.name));
+      if (zhVoice) utterance.voice = zhVoice;
+
+      utterance.onend = () => {
+        isSpeaking = false;
+        updateSpeakButtonUI();
+      };
+      utterance.onerror = () => {
+        isSpeaking = false;
+        updateSpeakButtonUI();
+      };
+
+      isSpeaking = true;
+      updateSpeakButtonUI();
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function toggleSpeech() {
+      if (isSpeaking) {
+        stopSpeech();
+      } else {
+        startSpeech();
+      }
+    }
+
+    // 翻頁或切換斷點時自動停止上一頁的朗讀
+    const originalJumpToStep = jumpToStep;
+    jumpToStep = function(targetIndex) {
+      stopSpeech();
+      originalJumpToStep(targetIndex);
+    };
+
+    const originalHandleBreakpointChange = handleBreakpointChange;
+    handleBreakpointChange = function() {
+      stopSpeech();
+      originalHandleBreakpointChange();
+    };
+
+    // 載入儲存的語速偏好
+    try {
+      const savedRate = localStorage.getItem('tccec_speech_rate');
+      if (savedRate && [0.85, 1.0, 1.15].includes(Number(savedRate))) {
+        speechRate = Number(savedRate);
+        if (speechRateSelect) speechRateSelect.value = String(savedRate);
+      }
+    } catch (e) {}
+
+    window.addEventListener('beforeunload', stopSpeech);
 
     /* 初始化 */
     loadPrefs();
